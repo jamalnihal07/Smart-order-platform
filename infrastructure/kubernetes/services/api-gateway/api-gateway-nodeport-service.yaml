@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-external
+  namespace: smart-order
+  labels:
+    app: api-gateway
+    component: gateway
+    exposure: external
+spec:
+  type: NodePort
+
+  selector:
+    app: api-gateway
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080

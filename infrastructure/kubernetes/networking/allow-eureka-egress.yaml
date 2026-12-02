@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-eureka-egress
+  namespace: smart-order
+  labels:
+    project: smart-order
+    component: networking
+    security: service-discovery
+spec:
+  podSelector:
+    matchLabels:
+      component: business-service
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: eureka-server
+      ports:
+        - protocol: TCP
+          port: 8761

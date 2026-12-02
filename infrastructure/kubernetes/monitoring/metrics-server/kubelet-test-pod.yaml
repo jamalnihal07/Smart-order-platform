@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kubelet-test
+  namespace: kube-system
+
+spec:
+  restartPolicy: Never
+
+  containers:
+    - name: test
+      image: curlimages/curl:8.11.1
+
+      command:
+        - sleep
+        - "3600"
+
+      volumeMounts:
+        - name: metrics-server-token
+          mountPath: /var/run/secrets/metrics-server
+          readOnly: true
+
+  volumes:
+    - name: metrics-server-token
+      secret:
+        secretName: kubelet-test-token

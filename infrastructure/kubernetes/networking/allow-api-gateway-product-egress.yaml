@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-gateway-product-egress
+  namespace: smart-order
+  labels:
+    project: smart-order
+    component: networking
+    security: api-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: api-gateway
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: product-service
+
+      ports:
+        - protocol: TCP
+          port: 8082

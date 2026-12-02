@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: smart-order-resource-quota
+  namespace: smart-order
+  labels:
+    project: smart-order
+    component: resource-management
+spec:
+  hard:
+    requests.cpu: "4000m"
+    requests.memory: "7Gi"
+    limits.cpu: "12"
+    limits.memory: "10Gi"
+    pods: "20"

@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: eureka-server
+  namespace: smart-order
+
+  labels:
+    app: eureka-server
+    component: service-discovery
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: eureka-server
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8761
+      targetPort: 8761

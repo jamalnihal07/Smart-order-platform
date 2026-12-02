@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: smart-order-resource-limits
+  namespace: smart-order
+  labels:
+    project: smart-order
+    component: resource-management
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "1"
+        memory: "768Mi"
+      defaultRequest:
+        cpu: "250m"
+        memory: "256Mi"
+      min:
+        cpu: "100m"
+        memory: "128Mi"
+      max:
+        cpu: "2"
+        memory: "2Gi"

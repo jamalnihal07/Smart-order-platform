@@ -1,0 +1,2 @@
+-- Initial schema migration for User Service.
+-- Domain tables will be introduced through subsequent versioned migrations.

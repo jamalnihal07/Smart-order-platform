@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kubelet-auth-debug
+  namespace: kube-system
+  labels:
+    app: kubelet-auth-debug
+spec:
+  restartPolicy: Never
+
+  serviceAccountName: metrics-server
+
+  containers:
+    - name: curl
+      image: curlimages/curl:8.11.1
+      imagePullPolicy: IfNotPresent
+      command:
+        - /bin/sh
+        - -c
+        - |
+          echo "Kubelet authentication debug pod started."
+          echo "Keeping container alive..."
+          sleep 3600

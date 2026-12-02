@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:logistics-service}
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/logistics_service}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:123}
+    driver-class-name: org.postgresql.Driver
+
+server:
+  port: ${SERVER_PORT:8086}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:smart-order-logistics-service}
+    prefer-ip-address: false
+
+app:
+  security:
+    cors:
+      allowed-origins: ${APP_SECURITY_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+
+jwt:
+  secret: ${JWT_SECRET:7f3c9a8e2d1b6f4a9c8e7d3b5a1f6c2e9d4b8a7c3f5e1d6a9b2c4e8f7d1a3c}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+info:
+  env:
+    enabled: true
+
+  app:
+    name: Smart Order & Logistics Platform - Logistics Service
+    description: Shipment and delivery management service
+    version: 1.0.0

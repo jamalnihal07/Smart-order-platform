@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: inventory-service
+
+  datasource:
+    url: jdbc:postgresql://smart-order-postgres:5432/inventory_service
+    username: postgres
+    password: 123
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      pool-name: InventoryServiceHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    open-in-view: false
+
+    hibernate:
+      ddl-auto: validate
+
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+  kafka:
+    bootstrap-servers: smart-order-kafka:9092
+
+    consumer:
+      group-id: inventory-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+
+        spring.json.trusted.packages: com.smartorderlogistics.inventoryservice.event
+
+        spring.json.use.type.headers: false
+
+        spring.json.value.default.type: com.smartorderlogistics.inventoryservice.event.OrderCreatedEvent
+
+    producer:
+      key-serializer: org.springframework.kafka.common.serialization.StringSerializer
+
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+      acks: all
+
+      enable-idempotence: true
+
+    listener:
+      concurrency: 3
+
+server:
+  port: 8083
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://smart-order-eureka:8761/eureka/
+
+    register-with-eureka: true
+
+    fetch-registry: true
+
+  instance:
+    hostname: smart-order-inventory-service
+    prefer-ip-address: false
+
+logging:
+  level:
+    root: INFO
+
+    com.smartorderlogistics.inventoryservice: INFO
+
+    org.springframework.web: INFO
+
+    org.hibernate.SQL: WARN
+
+    org.hibernate.orm.jdbc.bind: WARN
+
+    org.flywaydb: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+inventory:
+  outbox:
+    publisher:
+      batch-size: 100
+      max-retries: 10
+      initial-backoff: 2s
+      max-backoff: 60s
+      processing-lease: 5m

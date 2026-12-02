@@ -1,0 +1,16 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-business-egress
+  namespace: smart-order
+  labels:
+    project: smart-order
+    component: networking
+    security: baseline
+spec:
+  podSelector:
+    matchLabels:
+      component: business-service
+
+  policyTypes:
+    - Egress
