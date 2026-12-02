@@ -8,10 +8,28 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
 
+    name: Build and Test - ${{ matrix.service }}
+
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - user-service
+          - product-service
+          - inventory-service
+          - order-service
+          - payment-service
+          - logistics-service
+          - eureka-server
+          - api-gateway
 
     steps:
 
@@ -28,5 +46,6 @@ jobs:
       - name: Display Java version
         run: java -version
 
-      - name: Build and test
-        run: mvn clean verify
+      - name: Build and test ${{ matrix.service }}
+        working-directory: ${{ matrix.service }}
+        run: mvn --batch-mode clean verify
