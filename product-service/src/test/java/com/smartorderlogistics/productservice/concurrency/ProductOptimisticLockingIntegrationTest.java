@@ -4,6 +4,7 @@ import com.smartorderlogistics.productservice.entity.Product;
 import com.smartorderlogistics.productservice.entity.ProductCategory;
 import com.smartorderlogistics.productservice.entity.ProductStatus;
 import com.smartorderlogistics.productservice.repository.ProductRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,12 @@ class ProductOptimisticLockingIntegrationTest {
     @BeforeEach
     void setUp() {
 
+        transactionTemplate.executeWithoutResult(
+                status ->
+                        productRepository.findBySku("LOCK-TEST-001")
+                                .ifPresent(productRepository::delete)
+        );
+
         productId =
                 transactionTemplate.execute(
                         status -> {
@@ -57,6 +64,17 @@ class ProductOptimisticLockingIntegrationTest {
                 );
 
         assertNotNull(productId);
+    }
+
+    @AfterEach
+    void cleanUp() {
+
+        if (productId != null) {
+            transactionTemplate.executeWithoutResult(
+                    status ->
+                            productRepository.deleteById(productId)
+            );
+        }
     }
 
     @Test

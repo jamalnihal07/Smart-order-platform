@@ -1,6 +1,5 @@
 package com.smartorderlogistics.productservice.controller;
 
-
 import com.smartorderlogistics.productservice.config.ProductPageableValidator;
 import com.smartorderlogistics.productservice.dto.response.ProductResponse;
 import com.smartorderlogistics.productservice.entity.ProductCategory;
@@ -30,7 +29,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({
+        GlobalExceptionHandler.class,
+        ProductPageableValidator.class
+})
 class ProductControllerSearchTest {
 
     @Autowired
@@ -41,9 +43,6 @@ class ProductControllerSearchTest {
 
     @MockitoBean
     private ProductService productService;
-
-    @MockitoBean
-    private ProductPageableValidator productPageableValidator;
 
     @Test
     void searchProducts_shouldSearchByName()

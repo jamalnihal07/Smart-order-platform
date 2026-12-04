@@ -1,6 +1,5 @@
 package com.smartorderlogistics.productservice.controller;
 
-
 import com.smartorderlogistics.productservice.config.ProductPageableValidator;
 import com.smartorderlogistics.productservice.dto.request.ProductStatusUpdateRequest;
 import com.smartorderlogistics.productservice.dto.response.ProductResponse;
@@ -60,6 +59,7 @@ class ProductControllerStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.INACTIVE);
+        request.setVersion(0L);
 
         ProductResponse response =
                 new ProductResponse();
@@ -68,6 +68,7 @@ class ProductControllerStatusTest {
         response.setSku("LAPTOP-001");
         response.setName("Business Laptop");
         response.setStatus(ProductStatus.INACTIVE);
+        response.setVersion(1L);
 
         when(productService.updateProductStatus(
                 eq(productId),
@@ -109,6 +110,7 @@ class ProductControllerStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.ACTIVE);
+        request.setVersion(0L);
 
         ProductResponse response =
                 new ProductResponse();
@@ -117,6 +119,7 @@ class ProductControllerStatusTest {
         response.setSku("LAPTOP-001");
         response.setName("Business Laptop");
         response.setStatus(ProductStatus.ACTIVE);
+        response.setVersion(1L);
 
         when(productService.updateProductStatus(
                 eq(productId),
@@ -147,7 +150,9 @@ class ProductControllerStatusTest {
             throws Exception {
 
         String requestBody = """
-                {}
+                {
+                    "version": 0
+                }
                 """;
 
         mockMvc.perform(
@@ -175,7 +180,8 @@ class ProductControllerStatusTest {
 
         String requestBody = """
                 {
-                    "status": "DELETED"
+                    "status": "DELETED",
+                    "version": 0
                 }
                 """;
 
@@ -200,7 +206,8 @@ class ProductControllerStatusTest {
 
         String requestBody = """
                 {
-                    "status": "INACTIVE"
+                    "status": "INACTIVE",
+                    "version": 0
                 }
                 """;
 
@@ -251,6 +258,7 @@ class ProductControllerStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.INACTIVE);
+        request.setVersion(0L);
 
         when(productService.updateProductStatus(
                 eq(productId),

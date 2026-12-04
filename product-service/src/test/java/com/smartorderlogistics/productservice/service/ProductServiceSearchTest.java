@@ -1,6 +1,7 @@
 package com.smartorderlogistics.productservice.service;
 
 import com.smartorderlogistics.productservice.dto.response.ProductResponse;
+import com.smartorderlogistics.productservice.entity.Product;
 import com.smartorderlogistics.productservice.entity.ProductCategory;
 import com.smartorderlogistics.productservice.entity.ProductStatus;
 import com.smartorderlogistics.productservice.mapper.ProductMapper;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,14 +59,25 @@ class ProductServiceSearchTest {
                         1
                 );
 
+        Product product =
+                new Product(
+                        "LAPTOP-001",
+                        "Gaming Laptop",
+                        "Search test product",
+                        ProductCategory.LAPTOPS,
+                        new BigDecimal("85000.00"),
+                        "INR",
+                        ProductStatus.ACTIVE
+                );
+
         when(productRepository.findAll(
                 any(Specification.class),
                 any(Pageable.class)
         )).thenReturn(
                 new PageImpl<>(
-                        List.of(),
+                        List.of(product),
                         pageable,
-                        0
+                        1
                 )
         );
 
@@ -81,6 +94,7 @@ class ProductServiceSearchTest {
                 );
 
         assertNotNull(result);
+        assertEquals(expectedPage, result);
 
         verify(productRepository).findAll(
                 any(Specification.class),

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -17,6 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class ProductRepositoryPaginationTest {
 
     @Autowired
@@ -350,8 +352,10 @@ class ProductRepositoryPaginationTest {
         assertThat(result.getContent().get(2).getPrice())
                 .isEqualByComparingTo("300.00");
 
-        assertThat(result.getContent().get(0).getId())
-                .isGreaterThan(result.getContent().get(1).getId());
+        assertThat(result.getContent().get(0).getId().toString())
+                .isGreaterThan(
+                        result.getContent().get(1).getId().toString()
+                );
     }
 
     private Product createProduct(

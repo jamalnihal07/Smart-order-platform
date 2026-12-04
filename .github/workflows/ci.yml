@@ -12,6 +12,7 @@ permissions:
   contents: read
 
 jobs:
+
   build-and-test:
 
     name: Build and Test - ${{ matrix.service }}
@@ -20,6 +21,7 @@ jobs:
 
     strategy:
       fail-fast: false
+
       matrix:
         service:
           - user-service
@@ -49,3 +51,29 @@ jobs:
       - name: Build and test ${{ matrix.service }}
         working-directory: ${{ matrix.service }}
         run: mvn --batch-mode clean verify
+
+      - name: Generate Docker image tag
+        id: image-tag
+        shell: bash
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "tag=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Display Docker image tag
+        run: |
+          echo "Service: ${{ matrix.service }}"
+          echo "Git SHA: ${{ github.sha }}"
+          echo "Docker tag: ${{ steps.image-tag.outputs.tag }}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          push: false
+          tags: |
+            smart-order/${{ matrix.service }}:${{ steps.image-tag.outputs.tag }}
+            smart-order/${{ matrix.service }}:ci

@@ -24,7 +24,29 @@ public class ProductPageableValidator {
             "updatedAt"
     );
 
-    public void validate(Pageable pageable) {
+    public void validate(
+            Pageable pageable,
+            Integer requestedPage,
+            Integer requestedSize) {
+
+        if (requestedPage != null && requestedPage < 0) {
+            throw new InvalidPaginationException(
+                    "Page number must not be negative."
+            );
+        }
+
+        if (requestedSize != null &&
+                (requestedSize < MIN_PAGE_SIZE ||
+                 requestedSize > MAX_PAGE_SIZE)) {
+
+            throw new InvalidPaginationException(
+                    "Page size must be between " +
+                    MIN_PAGE_SIZE +
+                    " and " +
+                    MAX_PAGE_SIZE +
+                    "."
+            );
+        }
 
         if (pageable == null) {
             throw new InvalidPaginationException(
@@ -40,7 +62,9 @@ public class ProductPageableValidator {
 
         int pageSize = pageable.getPageSize();
 
-        if (pageSize < MIN_PAGE_SIZE || pageSize > MAX_PAGE_SIZE) {
+        if (pageSize < MIN_PAGE_SIZE ||
+                pageSize > MAX_PAGE_SIZE) {
+
             throw new InvalidPaginationException(
                     "Page size must be between " +
                     MIN_PAGE_SIZE +
@@ -56,6 +80,7 @@ public class ProductPageableValidator {
                     String property = order.getProperty();
 
                     if (!ALLOWED_SORT_FIELDS.contains(property)) {
+
                         throw new InvalidPaginationException(
                                 "Sorting by field '" +
                                 property +

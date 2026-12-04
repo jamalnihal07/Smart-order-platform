@@ -62,7 +62,8 @@ class ProductControllerUpdateTest {
                     "description": "Updated business laptop",
                     "category": "LAPTOPS",
                     "price": 85000.00,
-                    "currency": "INR"
+                    "currency": "INR",
+                    "version": 0
                 }
                 """;
 
@@ -110,7 +111,8 @@ class ProductControllerUpdateTest {
                     "description": "Updated description",
                     "category": "LAPTOPS",
                     "price": 85000.00,
-                    "currency": "INR"
+                    "currency": "INR",
+                    "version": 0
                 }
                 """;
 
@@ -272,7 +274,8 @@ class ProductControllerUpdateTest {
                     "description": "Updated description",
                     "category": "LAPTOPS",
                     "price": 85000.00,
-                    "currency": "INR"
+                    "currency": "INR",
+                    "version": 0
                 }
                 """;
 
@@ -321,7 +324,8 @@ class ProductControllerUpdateTest {
                     "description": "Updated description",
                     "category": "LAPTOPS",
                     "price": 85000.00,
-                    "currency": "INR"
+                    "currency": "INR",
+                    "version": 0
                 }
                 """;
 

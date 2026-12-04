@@ -2,6 +2,7 @@ package com.smartorderlogistics.productservice.controller;
 
 import com.smartorderlogistics.productservice.dto.response.ProductResponse;
 import com.smartorderlogistics.productservice.entity.ProductCategory;
+import com.smartorderlogistics.productservice.config.ProductPageableValidator;
 import com.smartorderlogistics.productservice.exception.DuplicateProductException;
 import com.smartorderlogistics.productservice.exception.GlobalExceptionHandler;
 import com.smartorderlogistics.productservice.exception.ProductNotFoundException;
@@ -22,7 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest(ProductController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({
+        GlobalExceptionHandler.class,
+        ProductPageableValidator.class
+})
 class ProductControllerValidationTest {
 
     @Autowired

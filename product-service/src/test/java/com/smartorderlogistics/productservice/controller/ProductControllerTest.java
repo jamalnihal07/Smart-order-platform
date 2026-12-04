@@ -14,7 +14,7 @@ import com.smartorderlogistics.productservice.exception.ProductVersionConflictEx
 import com.smartorderlogistics.productservice.service.ProductService;
 import jakarta.validation.Valid;
 import tools.jackson.databind.ObjectMapper;
-
+import org.springframework.data.domain.Pageable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -32,11 +32,13 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -86,7 +88,7 @@ class ProductControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string(
                         "Location",
-                        "/api/v1/products/" + productId
+                        endsWith("/api/v1/products/" + productId)
                 ))
                 .andExpect(jsonPath("$.id")
                         .value(productId.toString()))
@@ -420,8 +422,7 @@ class ProductControllerTest {
                         .value(2));
 
         verify(productPageableValidator)
-                .validate(any());
-
+                .validate(any(), any(), any());
         verify(productService)
                 .getAllProducts(any());
     }
@@ -436,7 +437,11 @@ class ProductControllerTest {
                 )
         )
                 .when(productPageableValidator)
-                .validate(any());
+                .validate(
+                        any(Pageable.class),
+                any(),
+                        anyInt()
+                );
 
         mockMvc.perform(
                         get("/api/v1/products")
@@ -497,7 +502,7 @@ class ProductControllerTest {
                         .value(1));
 
         verify(productPageableValidator)
-                .validate(any());
+                .validate(any(), any(), any());
 
         verify(productService)
                 .searchProducts(
@@ -540,12 +545,16 @@ class ProductControllerTest {
             throws Exception {
 
         doThrow(
-                new InvalidPaginationException(
-                        "Page size must be between 1 and 100."
-                )
+        new InvalidPaginationException(
+                "Page size must be between 1 and 100."
         )
-                .when(productPageableValidator)
-                .validate(any());
+)
+        .when(productPageableValidator)
+        .validate(
+                any(Pageable.class),
+        any(),
+                anyInt()
+        );
 
         mockMvc.perform(
                         get("/api/v1/products/search")

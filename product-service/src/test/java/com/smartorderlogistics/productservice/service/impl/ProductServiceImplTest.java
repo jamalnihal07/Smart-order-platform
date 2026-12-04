@@ -1,5 +1,34 @@
 package com.smartorderlogistics.productservice.service.impl;
 
+import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+
 import com.smartorderlogistics.productservice.dto.request.ProductCreateRequest;
 import com.smartorderlogistics.productservice.dto.request.ProductUpdateRequest;
 import com.smartorderlogistics.productservice.dto.response.ProductResponse;
@@ -9,27 +38,6 @@ import com.smartorderlogistics.productservice.entity.ProductStatus;
 import com.smartorderlogistics.productservice.exception.ProductNotFoundException;
 import com.smartorderlogistics.productservice.mapper.ProductMapper;
 import com.smartorderlogistics.productservice.repository.ProductRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceImplTest {
@@ -64,6 +72,8 @@ class ProductServiceImplTest {
                         "INR",
                         ProductStatus.ACTIVE
                 );
+
+        setProductVersion(product, 0L);
     }
 
     @Test
@@ -97,6 +107,8 @@ class ProductServiceImplTest {
 
         when(productMapper.toResponse(product))
                 .thenReturn(response);
+
+        stubMapperUpdateEntity();
 
         ProductResponse result =
                 productService.updateProduct(
@@ -136,7 +148,7 @@ class ProductServiceImplTest {
 
         verify(productMapper)
                 .updateEntity(
-                        product,
+                        eq(product),
                         any(ProductUpdateRequest.class)
                 );
 
@@ -164,6 +176,8 @@ class ProductServiceImplTest {
 
         when(productMapper.toResponse(product))
                 .thenReturn(new ProductResponse());
+
+        stubMapperUpdateEntity();
 
         productService.updateProduct(
                 productId,
@@ -269,6 +283,8 @@ class ProductServiceImplTest {
         when(productMapper.toResponse(product))
                 .thenReturn(new ProductResponse());
 
+        stubMapperUpdateEntity();
+
         productService.updateProduct(
                 productId,
                 request
@@ -340,6 +356,8 @@ class ProductServiceImplTest {
         when(productMapper.toResponse(product))
                 .thenReturn(new ProductResponse());
 
+        stubMapperUpdateEntity();
+
         productService.updateProduct(
                 productId,
                 request
@@ -369,6 +387,8 @@ class ProductServiceImplTest {
 
         when(productMapper.toResponse(product))
                 .thenReturn(new ProductResponse());
+
+        stubMapperUpdateEntity();
 
         productService.updateProduct(
                 productId,
@@ -461,8 +481,87 @@ class ProductServiceImplTest {
         request.setCategory(category);
         request.setPrice(new BigDecimal(price));
         request.setCurrency(currency);
+        request.setVersion(0L);
 
         return request;
+    }
+
+    private void setProductVersion(
+            Product product,
+            long version) {
+
+        try {
+
+            Field versionField =
+                    Product.class.getDeclaredField("version");
+
+            versionField.setAccessible(true);
+
+            versionField.set(
+                    product,
+                    version
+            );
+
+        } catch (ReflectiveOperationException e) {
+
+            throw new IllegalStateException(
+                    "Unable to initialize Product version for test",
+                    e
+            );
+        }
+    }
+
+    private void stubMapperUpdateEntity() {
+
+        doAnswer(invocation -> {
+
+            Product target =
+                    invocation.getArgument(
+                            0,
+                            Product.class
+                    );
+
+            ProductUpdateRequest request =
+                    invocation.getArgument(
+                            1,
+                            ProductUpdateRequest.class
+                    );
+
+            target.setName(
+                    request.getName() == null
+                            ? null
+                            : request.getName().trim()
+            );
+
+            target.setDescription(
+                    request.getDescription() == null
+                            ? null
+                            : request.getDescription().trim()
+            );
+
+            target.setCategory(
+                    request.getCategory()
+            );
+
+            target.setPrice(
+                    request.getPrice()
+            );
+
+            target.setCurrency(
+                    request.getCurrency() == null
+                            ? null
+                            : request.getCurrency()
+                                    .trim()
+                                    .toUpperCase()
+            );
+
+            return null;
+
+        }).when(productMapper)
+                .updateEntity(
+                        any(Product.class),
+                        any(ProductUpdateRequest.class)
+                );
     }
 
     @SuppressWarnings("unused")
@@ -474,8 +573,12 @@ class ProductServiceImplTest {
         request.setSku("NEW-001");
         request.setName("New Product");
         request.setDescription("New description");
-        request.setCategory(ProductCategory.ELECTRONICS);
-        request.setPrice(new BigDecimal("1000.00"));
+        request.setCategory(
+                ProductCategory.ELECTRONICS
+        );
+        request.setPrice(
+                new BigDecimal("1000.00")
+        );
         request.setCurrency("INR");
 
         return request;

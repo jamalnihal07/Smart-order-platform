@@ -112,6 +112,12 @@ public class ProductController {
             @RequestParam(required = false)
             ProductStatus status,
 
+            @RequestParam(name = "page", required = false)
+            Integer requestedPage,
+
+            @RequestParam(name = "size", required = false)
+            Integer requestedSize,
+
             @PageableDefault(
                     size = 20,
                     sort = {
@@ -123,7 +129,9 @@ public class ProductController {
             Pageable pageable) {
 
         productPageableValidator.validate(
-                pageable
+                pageable,
+                requestedPage,
+                requestedSize
         );
 
         Page<ProductResponse> response =
@@ -142,6 +150,12 @@ public class ProductController {
     public ResponseEntity<Page<ProductResponse>>
     getAllProducts(
 
+            @RequestParam(name = "page", required = false)
+            Integer requestedPage,
+
+            @RequestParam(name = "size", required = false)
+            Integer requestedSize,
+
             @PageableDefault(
                     size = 20,
                     sort = {
@@ -153,7 +167,9 @@ public class ProductController {
             Pageable pageable) {
 
         productPageableValidator.validate(
-                pageable
+                pageable,
+                requestedPage,
+                requestedSize
         );
 
         Page<ProductResponse> response =

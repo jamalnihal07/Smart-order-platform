@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.lang.reflect.Field;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -46,7 +47,7 @@ class ProductServiceStatusTest {
     private ProductResponse productResponse;
 
     @BeforeEach
-    void setUp() {
+        void setUp() throws ReflectiveOperationException {
 
         productId = UUID.randomUUID();
 
@@ -59,25 +60,41 @@ class ProductServiceStatusTest {
                 "INR",
                 ProductStatus.ACTIVE
         );
+        setProductVersion(product, 0L);
 
         productResponse = new ProductResponse();
-
         productResponse.setId(productId);
         productResponse.setSku("LAPTOP-001");
         productResponse.setName("Business Laptop");
+        productResponse.setDescription("Production test product");
+        productResponse.setCategory(ProductCategory.LAPTOPS);
+        productResponse.setPrice(new BigDecimal("75000.0000"));
+        productResponse.setCurrency("INR");
+        productResponse.setStatus(ProductStatus.ACTIVE);
+        productResponse.setVersion(1L);
+        productResponse.setSku("LAPTOP-001");
         productResponse.setCategory(ProductCategory.LAPTOPS);
         productResponse.setPrice(new BigDecimal("75000.0000"));
         productResponse.setCurrency("INR");
         productResponse.setStatus(ProductStatus.ACTIVE);
     }
 
+        private void setProductVersion(Product product, long version)
+                        throws ReflectiveOperationException {
+                java.lang.reflect.Field versionField =
+                                Product.class.getDeclaredField("version");
+                versionField.setAccessible(true);
+                versionField.set(product, version);
+        }
+
     @Test
     void updateProductStatus_shouldChangeActiveToInactive() {
 
         ProductStatusUpdateRequest request =
-                new ProductStatusUpdateRequest();
+        new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.INACTIVE);
+        request.setVersion(0L);
 
         when(productRepository.findById(productId))
                 .thenReturn(Optional.of(product));
@@ -134,9 +151,10 @@ class ProductServiceStatusTest {
         product.setStatus(ProductStatus.INACTIVE);
 
         ProductStatusUpdateRequest request =
-                new ProductStatusUpdateRequest();
+        new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.ACTIVE);
+request.setVersion(0L);
 
         when(productRepository.findById(productId))
                 .thenReturn(Optional.of(product));
@@ -174,7 +192,7 @@ class ProductServiceStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.ACTIVE);
-
+        request.setVersion(0L);
         when(productRepository.findById(productId))
                 .thenReturn(Optional.of(product));
 
@@ -211,6 +229,7 @@ class ProductServiceStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.INACTIVE);
+        request.setVersion(0L);
 
         when(productRepository.findById(productId))
                 .thenReturn(Optional.empty());
@@ -250,6 +269,7 @@ class ProductServiceStatusTest {
                 new ProductStatusUpdateRequest();
 
         request.setStatus(ProductStatus.INACTIVE);
+        request.setVersion(0L);
 
         when(productRepository.findById(productId))
                 .thenReturn(Optional.of(product));
@@ -306,8 +326,10 @@ class ProductServiceStatusTest {
 
         ProductStatusUpdateRequest request =
                 new ProductStatusUpdateRequest();
+        request.setVersion(0L);
 
         request.setStatus(ProductStatus.INACTIVE);
+        
 
         when(productRepository.findById(productId))
                 .thenReturn(Optional.of(product));

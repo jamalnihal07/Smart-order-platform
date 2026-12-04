@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -20,6 +21,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import jakarta.persistence.EntityManager;
 
@@ -34,7 +39,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestDatabase(
         replace = AutoConfigureTestDatabase.Replace.NONE
 )
+@Testcontainers
 class OrderRepositoryTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres =
+            new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     private OrderRepository orderRepository;
@@ -55,17 +66,7 @@ class OrderRepositoryTest {
     @BeforeEach
     void setUp() {
 
-        /*
-         * The repository tests use the real PostgreSQL
-         * order_service database because the test database
-         * replacement is disabled.
-         *
-         * Therefore, data from previous test executions
-         * can remain in the database.
-         *
-         * OrderItem must be deleted before Order because
-         * OrderItem references Order.
-         */
+        // The container is shared across methods; clear child rows first.
         orderItemRepository.deleteAll();
 
         orderRepository.deleteAll();

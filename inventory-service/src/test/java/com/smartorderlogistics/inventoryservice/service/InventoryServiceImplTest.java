@@ -506,7 +506,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.ACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -574,7 +574,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.ACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -642,7 +642,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.ACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -710,7 +710,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.ACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -844,7 +844,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.INACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -872,7 +872,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.INACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -900,7 +900,7 @@ class InventoryServiceImplTest {
                 InventoryStatus.INACTIVE
         );
 
-        prepareSuccessfulIdempotentOperation();
+        prepareIdempotentOperation();
 
         when(
                 inventoryRepository.findByProductIdForUpdate(productId)
@@ -1393,19 +1393,7 @@ class InventoryServiceImplTest {
 
     private void prepareSuccessfulIdempotentOperation() {
 
-        when(
-                idempotencyHashService.generateHash(any())
-        ).thenReturn(REQUEST_HASH);
-
-        when(
-                inventoryOperationRepository.tryCreateOperation(
-                        any(UUID.class),
-                        eq(IDEMPOTENCY_KEY),
-                        any(String.class),
-                        eq(productId),
-                        eq(REQUEST_HASH)
-                )
-        ).thenReturn(1);
+        prepareIdempotentOperation();
 
         when(
                 inventoryOperationRepository.findById(
@@ -1438,6 +1426,23 @@ class InventoryServiceImplTest {
         ).thenAnswer(invocation ->
                 invocation.getArgument(0)
         );
+    }
+
+    private void prepareIdempotentOperation() {
+
+        when(
+                idempotencyHashService.generateHash(any())
+        ).thenReturn(REQUEST_HASH);
+
+        when(
+                inventoryOperationRepository.tryCreateOperation(
+                        any(UUID.class),
+                        eq(IDEMPOTENCY_KEY),
+                        any(String.class),
+                        eq(productId),
+                        eq(REQUEST_HASH)
+                )
+        ).thenReturn(1);
     }
 
     private InventoryOperation buildCompletedOperation(

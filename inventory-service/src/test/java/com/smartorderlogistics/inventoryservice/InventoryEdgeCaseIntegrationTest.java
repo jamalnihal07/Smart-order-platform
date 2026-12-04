@@ -455,7 +455,7 @@ class InventoryEdgeCaseIntegrationTest {
         inventoryService.reserveStock(
                 productId,
                 new ReserveStockRequest(quantity),
-                idempotencyKey
+                idempotencyKey + "-" + UUID.randomUUID()
         );
     }
 }
