@@ -198,10 +198,10 @@ jobs:
       - name: Check Maven dependencies for vulnerabilities
         shell: bash
         env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          NVD_API_KEY: ${{ secrets.Nihal_07 }}
         run: |
           if [[ -z "${NVD_API_KEY:-}" ]]; then
-            echo "::error::Dependency-Check 13.0.0 requires a valid NVD API key. Add NVD_API_KEY to the SONAR_TOKEN GitHub Environment."
+            echo "::error::Dependency-Check 13.0.0 requires a valid NVD API key. Add Nihal_07 to the SONAR_TOKEN GitHub Environment."
             exit 1
           fi
 
