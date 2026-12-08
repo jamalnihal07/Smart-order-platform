@@ -168,3 +168,53 @@ jobs:
         run: |
           docker push ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:${{ steps.image-tag.outputs.tag }}
           docker push ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:ci
+
+  sonar-analysis:
+    name: SonarCloud Analysis
+    needs: build-and-test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: SONAR_TOKEN
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile services for analysis
+        shell: bash
+        run: |
+          for service in \
+            api-gateway \
+            eureka-server \
+            inventory-service \
+            logistics-service \
+            order-service \
+            payment-service \
+            product-service \
+            user-service; do
+            mvn --batch-mode -f "$service/pom.xml" -DskipTests package
+          done
+
+      - name: Analyze with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.projectKey=jamalnihal07_Smart-order-platform
+            -Dsonar.organization=jamalnihal07
+            -Dsonar.sourceEncoding=UTF-8
+            -Dsonar.sources=api-gateway/src/main/java,eureka-server/src/main/java,inventory-service/src/main/java,logistics-service/src/main/java,order-service/src/main/java,payment-service/src/main/java,product-service/src/main/java,user-service/src/main/java
+            -Dsonar.tests=api-gateway/src/test/java,eureka-server/src/test/java,inventory-service/src/test/java,logistics-service/src/test/java,order-service/src/test/java,payment-service/src/test/java,product-service/src/test/java,user-service/src/test/java
+            -Dsonar.java.binaries=api-gateway/target/classes,eureka-server/target/classes,inventory-service/target/classes,logistics-service/target/classes,order-service/target/classes,payment-service/target/classes,product-service/target/classes,user-service/target/classes
+            -Dsonar.java.test.binaries=api-gateway/target/test-classes,eureka-server/target/test-classes,inventory-service/target/test-classes,logistics-service/target/test-classes,order-service/target/test-classes,payment-service/target/test-classes,product-service/target/test-classes,user-service/target/test-classes
