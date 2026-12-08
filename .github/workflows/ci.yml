@@ -200,6 +200,10 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
+          if [[ -z "${NVD_API_KEY:-}" ]]; then
+            unset NVD_API_KEY
+          fi
+
           for service in \
             api-gateway \
             eureka-server \
