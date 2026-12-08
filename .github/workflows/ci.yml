@@ -192,6 +192,39 @@ jobs:
             -Dsonar.java.test.binaries=api-gateway/target/test-classes,eureka-server/target/test-classes,inventory-service/target/test-classes,logistics-service/target/test-classes,order-service/target/test-classes,payment-service/target/test-classes,product-service/target/test-classes,user-service/target/test-classes
             -Dsonar.qualitygate.wait=true
 
+      # ---------------------------------------------------------
+      # 5. Check dependencies with OWASP Dependency-Check
+      # ---------------------------------------------------------
+      - name: Check Maven dependencies for vulnerabilities
+        shell: bash
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          for service in \
+            api-gateway \
+            eureka-server \
+            inventory-service \
+            logistics-service \
+            order-service \
+            payment-service \
+            product-service \
+            user-service; do
+
+            echo "Scanning ${service} dependencies..."
+
+            dependency_check_args=(
+              --batch-mode
+              -f "$service/pom.xml"
+              org.owasp:dependency-check-maven:13.0.0:check
+              -DfailBuildOnCVSS=5.0
+            )
+
+            if [[ -n "${NVD_API_KEY:-}" ]]; then
+              dependency_check_args+=("-DnvdApiKey=${NVD_API_KEY}")
+            fi
+
+            mvn "${dependency_check_args[@]}"
+          done
 
   # =========================================================
   # 3. DOCKER BUILD + TRIVY + GHCR
