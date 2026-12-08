@@ -25,15 +25,38 @@ jobs:
       fail-fast: false
 
       matrix:
-        service:
-          - user-service
-          - product-service
-          - inventory-service
-          - order-service
-          - payment-service
-          - logistics-service
-          - eureka-server
-          - api-gateway
+        include:
+          - service: user-service
+            database: user_service_test
+          - service: product-service
+            database: product_service_test
+          - service: inventory-service
+            database: inventory_service
+          - service: order-service
+            database: order_service
+          - service: payment-service
+            database: payment_service
+          - service: logistics-service
+            database: logistics_service
+          - service: eureka-server
+            database: eureka_server_ci
+          - service: api-gateway
+            database: api_gateway_ci
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ${{ matrix.database }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: '123'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
 
