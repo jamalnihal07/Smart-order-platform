@@ -201,7 +201,8 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           if [[ -z "${NVD_API_KEY:-}" ]]; then
-            unset NVD_API_KEY
+            echo "::error::Dependency-Check 13.0.0 requires a valid NVD API key. Add NVD_API_KEY to the SONAR_TOKEN GitHub Environment."
+            exit 1
           fi
 
           for service in \
@@ -221,11 +222,8 @@ jobs:
               -f "$service/pom.xml"
               org.owasp:dependency-check-maven:13.0.0:check
               -DfailBuildOnCVSS=5.0
+              "-DnvdApiKey=${NVD_API_KEY}"
             )
-
-            if [[ -n "${NVD_API_KEY:-}" ]]; then
-              dependency_check_args+=("-DnvdApiKey=${NVD_API_KEY}")
-            fi
 
             mvn "${dependency_check_args[@]}"
           done
