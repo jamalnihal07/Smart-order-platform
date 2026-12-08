@@ -15,9 +15,12 @@ permissions:
 
 jobs:
 
+  # =========================================================
+  # 1. BUILD AND TEST
+  # =========================================================
   build-and-test:
 
-    name: Build, Test and Scan - ${{ matrix.service }}
+    name: Build and Test - ${{ matrix.service }}
 
     runs-on: ubuntu-latest
 
@@ -28,30 +31,41 @@ jobs:
         include:
           - service: user-service
             database: user_service_test
+
           - service: product-service
             database: product_service_test
+
           - service: inventory-service
             database: inventory_service
+
           - service: order-service
             database: order_service
+
           - service: payment-service
             database: payment_service
+
           - service: logistics-service
             database: logistics_service
+
           - service: eureka-server
             database: eureka_server_ci
+
           - service: api-gateway
             database: api_gateway_ci
 
     services:
+
       postgres:
         image: postgres:16
+
         env:
           POSTGRES_DB: ${{ matrix.database }}
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: '123'
+
         ports:
           - 5432:5432
+
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 10s
@@ -93,8 +107,129 @@ jobs:
         run: mvn --batch-mode clean verify
 
 
+  # =========================================================
+  # 2. SONARQUBE ANALYSIS + QUALITY GATE
+  # =========================================================
+  sonar-analysis:
+
+    name: SonarCloud Analysis and Quality Gate
+
+    needs: build-and-test
+
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    environment: SONAR_TOKEN
+
+    steps:
+
       # ---------------------------------------------------------
-      # 5. Generate Docker image tag
+      # 1. Checkout source code
+      # ---------------------------------------------------------
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+
+      # ---------------------------------------------------------
+      # 2. Set up Java 21
+      # ---------------------------------------------------------
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+
+      # ---------------------------------------------------------
+      # 3. Compile all services
+      # ---------------------------------------------------------
+      - name: Compile services for SonarQube analysis
+        shell: bash
+        run: |
+          for service in \
+            api-gateway \
+            eureka-server \
+            inventory-service \
+            logistics-service \
+            order-service \
+            payment-service \
+            product-service \
+            user-service; do
+
+            echo "Compiling ${service}..."
+
+            mvn --batch-mode \
+              -f "$service/pom.xml" \
+              -DskipTests \
+              package
+
+          done
+
+
+      # ---------------------------------------------------------
+      # 4. Run SonarQube Cloud analysis
+      # ---------------------------------------------------------
+      - name: Analyze with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v7
+
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+
+        with:
+          args: >-
+            -Dsonar.projectKey=jamalnihal07_Smart-order-platform
+            -Dsonar.organization=jamalnihal07
+            -Dsonar.sourceEncoding=UTF-8
+            -Dsonar.sources=api-gateway/src/main/java,eureka-server/src/main/java,inventory-service/src/main/java,logistics-service/src/main/java,order-service/src/main/java,payment-service/src/main/java,product-service/src/main/java,user-service/src/main/java
+            -Dsonar.tests=api-gateway/src/test/java,eureka-server/src/test/java,inventory-service/src/test/java,logistics-service/src/test/java,order-service/src/test/java,payment-service/src/test/java,product-service/src/test/java,user-service/src/test/java
+            -Dsonar.java.binaries=api-gateway/target/classes,eureka-server/target/classes,inventory-service/target/classes,logistics-service/target/classes,order-service/target/classes,payment-service/target/classes,product-service/target/classes,user-service/target/classes
+            -Dsonar.java.test.binaries=api-gateway/target/test-classes,eureka-server/target/test-classes,inventory-service/target/test-classes,logistics-service/target/test-classes,order-service/target/test-classes,payment-service/target/test-classes,product-service/target/test-classes,user-service/target/test-classes
+            -Dsonar.qualitygate.wait=true
+
+
+  # =========================================================
+  # 3. DOCKER BUILD + TRIVY + GHCR
+  # =========================================================
+  docker-build-scan-push:
+
+    name: Build, Scan and Push - ${{ matrix.service }}
+
+    needs:
+      - build-and-test
+      - sonar-analysis
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        service:
+          - user-service
+          - product-service
+          - inventory-service
+          - order-service
+          - payment-service
+          - logistics-service
+          - eureka-server
+          - api-gateway
+
+    steps:
+
+      # ---------------------------------------------------------
+      # 1. Checkout source code
+      # ---------------------------------------------------------
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+
+      # ---------------------------------------------------------
+      # 2. Generate Docker image tag
       # ---------------------------------------------------------
       - name: Generate Docker image tag
         id: image-tag
@@ -105,7 +240,7 @@ jobs:
 
 
       # ---------------------------------------------------------
-      # 6. Display Docker image tag
+      # 3. Display Docker image tag
       # ---------------------------------------------------------
       - name: Display Docker image tag
         run: |
@@ -115,14 +250,14 @@ jobs:
 
 
       # ---------------------------------------------------------
-      # 7. Set up Docker Buildx
+      # 4. Set up Docker Buildx
       # ---------------------------------------------------------
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
 
       # ---------------------------------------------------------
-      # 8. Log in to GitHub Container Registry
+      # 5. Log in to GitHub Container Registry
       # ---------------------------------------------------------
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -133,7 +268,7 @@ jobs:
 
 
       # ---------------------------------------------------------
-      # 9. Build Docker image locally
+      # 6. Build Docker image locally
       # ---------------------------------------------------------
       - name: Build Docker image
         uses: docker/build-push-action@v6
@@ -148,7 +283,7 @@ jobs:
 
 
       # ---------------------------------------------------------
-      # 10. Scan Docker image with Trivy
+      # 7. Scan Docker image with Trivy
       # ---------------------------------------------------------
       - name: Scan Docker image for vulnerabilities
         uses: aquasecurity/trivy-action@master
@@ -162,59 +297,9 @@ jobs:
 
 
       # ---------------------------------------------------------
-      # 11. Push Docker image to GHCR
+      # 8. Push Docker image to GHCR
       # ---------------------------------------------------------
       - name: Push Docker image to GitHub Container Registry
         run: |
           docker push ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:${{ steps.image-tag.outputs.tag }}
           docker push ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:ci
-
-  sonar-analysis:
-    name: SonarCloud Analysis
-    needs: build-and-test
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    environment: SONAR_TOKEN
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-
-      - name: Compile services for analysis
-        shell: bash
-        run: |
-          for service in \
-            api-gateway \
-            eureka-server \
-            inventory-service \
-            logistics-service \
-            order-service \
-            payment-service \
-            product-service \
-            user-service; do
-            mvn --batch-mode -f "$service/pom.xml" -DskipTests package
-          done
-
-      - name: Analyze with SonarCloud
-        uses: SonarSource/sonarqube-scan-action@v7
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: https://sonarcloud.io
-        with:
-          args: >-
-            -Dsonar.projectKey=jamalnihal07_Smart-order-platform
-            -Dsonar.organization=jamalnihal07
-            -Dsonar.sourceEncoding=UTF-8
-            -Dsonar.sources=api-gateway/src/main/java,eureka-server/src/main/java,inventory-service/src/main/java,logistics-service/src/main/java,order-service/src/main/java,payment-service/src/main/java,product-service/src/main/java,user-service/src/main/java
-            -Dsonar.tests=api-gateway/src/test/java,eureka-server/src/test/java,inventory-service/src/test/java,logistics-service/src/test/java,order-service/src/test/java,payment-service/src/test/java,product-service/src/test/java,user-service/src/test/java
-            -Dsonar.java.binaries=api-gateway/target/classes,eureka-server/target/classes,inventory-service/target/classes,logistics-service/target/classes,order-service/target/classes,payment-service/target/classes,product-service/target/classes,user-service/target/classes
-            -Dsonar.java.test.binaries=api-gateway/target/test-classes,eureka-server/target/test-classes,inventory-service/target/test-classes,logistics-service/target/test-classes,order-service/target/test-classes,payment-service/target/test-classes,product-service/target/test-classes,user-service/target/test-classes
