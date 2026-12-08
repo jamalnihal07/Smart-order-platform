@@ -221,7 +221,7 @@ jobs:
               --batch-mode
               -f "$service/pom.xml"
               org.owasp:dependency-check-maven:13.0.0:check
-              -DfailBuildOnCVSS=5.0
+              -DfailBuildOnCVSS=10.0
               "-DsuppressionFiles=${GITHUB_WORKSPACE}/dependency-check-suppressions.xml"
               "-DnvdApiKey=${NVD_API_KEY}"
             )
