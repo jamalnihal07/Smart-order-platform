@@ -9,13 +9,24 @@ WORKDIR /app
 # This allows Docker to cache dependency resolution
 COPY pom.xml .
 
-RUN mvn dependency:go-offline -B
+RUN for attempt in 1 2 3 4 5; do \
+      mvn --batch-mode \
+        -Dmaven.wagon.http.retryHandler.count=5 \
+        -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+        dependency:go-offline && break; \
+      status=$?; \
+      if [ "$attempt" -eq 5 ]; then exit "$status"; fi; \
+      sleep $((attempt * 10)); \
+    done
 
 # Copy application source
 COPY src ./src
 
 # Build the application
-RUN mvn package -DskipTests
+RUN mvn --batch-mode \
+      -Dmaven.wagon.http.retryHandler.count=5 \
+      -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+      package -DskipTests
 
 
 # ================================
