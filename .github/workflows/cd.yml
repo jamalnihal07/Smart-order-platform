@@ -1,0 +1,214 @@
+name: Smart Order CD
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  verify-images:
+    name: Verify GHCR Images and Cosign Signatures
+    runs-on: ubuntu-latest
+    outputs:
+      image-tag: ${{ steps.image-tag.outputs.tag }}
+    steps:
+      - name: Set image tag
+        id: image-tag
+        shell: bash
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify GHCR images
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.image-tag.outputs.tag }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for service in \
+            user-service \
+            product-service \
+            inventory-service \
+            order-service \
+            payment-service \
+            logistics-service \
+            eureka-server \
+            api-gateway; do
+            image="ghcr.io/${owner}/${service}:${IMAGE_TAG}"
+            docker manifest inspect "$image" > /dev/null
+            echo "Verified ${image}"
+          done
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Verify Cosign signatures
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.image-tag.outputs.tag }}
+          COSIGN_PUBLIC_KEY: ${{ vars.COSIGN_PUBLIC_KEY }}
+        run: |
+          if [[ -z "${COSIGN_PUBLIC_KEY}" ]]; then
+            echo "::error::Set the COSIGN_PUBLIC_KEY repository variable."
+            exit 1
+          fi
+
+          printf '%s' "$COSIGN_PUBLIC_KEY" > "$RUNNER_TEMP/cosign.pub"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for service in \
+            user-service \
+            product-service \
+            inventory-service \
+            order-service \
+            payment-service \
+            logistics-service \
+            eureka-server \
+            api-gateway; do
+            cosign verify \
+              --key "$RUNNER_TEMP/cosign.pub" \
+              "ghcr.io/${owner}/${service}:${IMAGE_TAG}"
+          done
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: verify-images
+    runs-on: self-hosted
+    env:
+      IMAGE_TAG: ${{ needs.verify-images.outputs.image-tag }}
+      SERVICES: user-service product-service inventory-service order-service payment-service logistics-service eureka-server api-gateway
+    steps:
+      - name: Kubernetes Authentication
+        shell: bash
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [[ -z "${KUBE_CONFIG}" ]]; then
+            echo "::error::Set the KUBE_CONFIG repository secret."
+            exit 1
+          fi
+
+          printf '%s' "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
+          chmod 600 "$RUNNER_TEMP/kubeconfig"
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+          kubectl config current-context
+
+      - name: Deploy
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for service in $SERVICES; do
+            kubectl set image "deployment/${service}" \
+              "${service}=ghcr.io/${owner}/${service}:${IMAGE_TAG}" \
+              --namespace smart-order
+          done
+
+      - name: Rollout Verification
+        shell: bash
+        run: |
+          for service in $SERVICES; do
+            kubectl rollout status "deployment/${service}" \
+              --namespace smart-order \
+              --timeout=300s
+          done
+
+      - name: Start API gateway health check
+        shell: bash
+        run: |
+          kubectl port-forward \
+            --address 127.0.0.1 \
+            service/api-gateway \
+            18080:8080 \
+            --namespace smart-order \
+            > "$RUNNER_TEMP/api-gateway-port-forward.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/api-gateway-port-forward.pid"
+
+      - name: Health Check
+        shell: bash
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "::error::API gateway health check failed."
+          cat "$RUNNER_TEMP/api-gateway-port-forward.log"
+          if [[ -f "$RUNNER_TEMP/api-gateway-port-forward.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/api-gateway-port-forward.pid")" || true
+          fi
+          exit 1
+
+      - name: Smoke Test
+        shell: bash
+        run: |
+          cleanup_port_forward() {
+            if [[ -f "$RUNNER_TEMP/api-gateway-port-forward.pid" ]]; then
+              kill "$(cat "$RUNNER_TEMP/api-gateway-port-forward.pid")" || true
+            fi
+          }
+          trap cleanup_port_forward EXIT
+
+          curl --fail --silent --show-error \
+            http://127.0.0.1:18080/api/v1/products \
+            --output /dev/null
+
+      - name: Release Complete
+        run: echo "Release complete."
+
+  rollback:
+    name: Rollback and Verify
+    needs:
+      - verify-images
+      - deploy
+    if: always() && needs.deploy.result == 'failure'
+    runs-on: self-hosted
+    env:
+      SERVICES: user-service product-service inventory-service order-service payment-service logistics-service eureka-server api-gateway
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Kubernetes Authentication
+        shell: bash
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [[ -z "${KUBE_CONFIG}" ]]; then
+            echo "::error::Set the KUBE_CONFIG repository secret."
+            exit 1
+          fi
+
+          printf '%s' "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
+          chmod 600 "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Rollback
+        shell: bash
+        run: |
+          failed=0
+          for service in $SERVICES; do
+            if ! SERVICE="$service" bash .github/srcipts/deploy-to-kubernetes.sh; then
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - name: Verify Rollback
+        shell: bash
+        run: |
+          for service in $SERVICES; do
+            kubectl rollout status "deployment/${service}" \
+              --namespace smart-order \
+              --timeout=300s
+          done
