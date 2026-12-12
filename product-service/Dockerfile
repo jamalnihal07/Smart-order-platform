@@ -10,7 +10,7 @@ WORKDIR /app
 COPY pom.xml .
 
 RUN for attempt in 1 2 3 4 5; do \
-      mvn --batch-mode \
+      mvn --batch-mode -U \
         -Dmaven.wagon.http.retryHandler.count=5 \
         -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
         dependency:go-offline && break; \
@@ -23,7 +23,7 @@ RUN for attempt in 1 2 3 4 5; do \
 COPY src ./src
 
 # Build the application
-RUN mvn --batch-mode \
+RUN mvn --batch-mode -U \
       -Dmaven.wagon.http.retryHandler.count=5 \
       -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
       package -DskipTests
@@ -33,6 +33,10 @@ RUN mvn --batch-mode \
 # Stage 2: Runtime
 # ================================
 FROM eclipse-temurin:21-jre
+
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
