@@ -105,7 +105,29 @@ jobs:
       # ---------------------------------------------------------
       - name: Build and test ${{ matrix.service }}
         working-directory: ${{ matrix.service }}
-        run: mvn --batch-mode clean verify
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            mvn --batch-mode -U clean verify 2>&1 | tee "$RUNNER_TEMP/maven-build.log"
+            mvn_status=${PIPESTATUS[0]}
+            set -e
+
+            if [[ "$mvn_status" -eq 0 ]]; then
+              exit 0
+            fi
+
+            if ! grep -Eq 'status code: 429|Too Many Requests \(429\)' "$RUNNER_TEMP/maven-build.log"; then
+              exit "$mvn_status"
+            fi
+
+            if [[ "$attempt" -eq 3 ]]; then
+              exit "$mvn_status"
+            fi
+
+            echo "::warning::Maven Central returned HTTP 429; retrying build (attempt $((attempt + 1)) of 3)."
+            sleep $((attempt * 30))
+          done
 
 
   # =========================================================
