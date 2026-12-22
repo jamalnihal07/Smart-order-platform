@@ -186,10 +186,30 @@ jobs:
 
             echo "Compiling ${service}..."
 
-            mvn --batch-mode \
-              -f "$service/pom.xml" \
-              -DskipTests \
-              package
+            for attempt in 1 2 3; do
+              set +e
+              mvn --batch-mode \
+                -f "$service/pom.xml" \
+                -DskipTests \
+                package 2>&1 | tee "$RUNNER_TEMP/maven-${service}-compile.log"
+              mvn_status=${PIPESTATUS[0]}
+              set -e
+
+              if [[ "$mvn_status" -eq 0 ]]; then
+                break
+              fi
+
+              if ! grep -Eq 'status code: 429|Too Many Requests \(429\)' "$RUNNER_TEMP/maven-${service}-compile.log"; then
+                exit "$mvn_status"
+              fi
+
+              if [[ "$attempt" -eq 3 ]]; then
+                exit "$mvn_status"
+              fi
+
+              echo "::warning::Maven Central returned HTTP 429; retrying ${service} compile (attempt $((attempt + 1)) of 3)."
+              sleep $((attempt * 30))
+            done
 
           done
 
