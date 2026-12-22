@@ -34,7 +34,8 @@ RUN mvn --batch-mode -U \
 # ================================
 FROM eclipse-temurin:21-jre
 
-RUN apt-get update \
+RUN rm -f /usr/bin/pebble \
+    && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
